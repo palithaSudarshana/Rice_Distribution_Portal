@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rice Distribution Portal</title>
+    <style>
+        :root { --primary: #1b5e20; --primary-light: #2e7d32; --bg: #f8f9fa; --text: #263238; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 15px; }
+        .container { max-width: 550px; margin: 0 auto; background: white; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+        header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #edf2f4; padding-bottom: 15px; }
+        h1 { color: var(--primary); font-size: 22px; letter-spacing: -0.5px; }
+        header p { font-size: 13px; color: #6c757d; text-transform: uppercase; margin-top: 4px; font-weight: bold; }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; background: #eee; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; text-align: center; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .product-card { border: 1px solid #e0e0e0; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; display: flex; justify-content: space-between; align-items: center; }
+        .price { font-weight: bold; color: var(--primary-light); font-size: 16px; }
+        .btn { display: inline-block; width: 100%; background: var(--primary-light); color: white; padding: 12px; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; text-align: center; text-decoration: none; margin-top: 10px; }
+        .btn:hover { background: var(--primary); }
+        .btn-wa { background: #25d366; color: white; }
+        .btn-wa:hover { background: #128c7e; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #4f5d75; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cfd8dc; border-radius: 6px; font-size: 15px; }
+        .user-badge { background: #efebe9; padding: 10px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+        .logout-lnk { color: #d32f2f; cursor: pointer; font-weight: bold; }
+        .history-card { border: 1px solid #cfd8dc; border-radius: 8px; padding: 15px; margin-bottom: 15px; background: #fff; position: relative; }
+        .status-badge { display: inline-block; padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; margin-top: 5px; }
+        .status-pending { background: #fff3e0; color: #e65100; }
+        .status-approved { background: #e3f2fd; color: #0d47a1; }
+        .bank-box { background: #f1f8e9; border: 1px dashed var(--primary-light); padding: 12px; border-radius: 6px; margin-top: 10px; font-size: 13px; line-height: 1.5; }
+        .balance-summary { background: #fff3e0; border: 2px solid #ffb74d; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; color: #e65100; }
+        .balance-summary h3 { font-size: 22px; margin-top: 5px; font-weight: 800; }
+        
+        /* COLLAPSIBLE ACCORDION STYLES */
+        details { background: #f1f5f9; border-radius: 8px; border: 1px solid #cbd5e1; padding: 12px; margin-top: 25px; }
+        summary { font-weight: bold; color: #475569; cursor: pointer; font-size: 14px; outline: none; user-select: none; }
+        .compact-history-line { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b; }
+        .compact-history-line:last-child { border-bottom: none; }
+        footer { text-align: center; margin-top: 35px; font-size: 12px; color: #94a3b8; font-weight: 500; border-top: 1px solid #f1f5f9; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🌾 Rice Distribution Portal</h1>
+        <p>Official Allocation & Order Management Hub</p>
+    </header>
+
+    <div id="userBadge" class="user-badge" style="display: none;">
+        <span>Logged in profile: <strong id="badgeName">User</strong></span>
+        <span class="logout-lnk" onclick="logout()">Sign Out</span>
+    </div>
+
+    <div id="mainNav" class="nav-tabs" style="display: none;">
+        <button id="tabCatalog" class="tab-btn active" onclick="switchTab('catalogSection')">Stock Catalog</button>
+        <button id="tabBooking" class="tab-btn" onclick="switchTab('bookingSection')">Book Rice</button>
+        <button id="tabHistory" class="tab-btn" onclick="switchTab('historySection')">My Ledger Tracker</button>
+    </div>
+
+    <!-- TAB 1: CATALOG SCREEN -->
+    <div id="catalogSection" class="section active">
+        <h2 style="margin-bottom: 12px; font-size: 16px; color: var(--primary);">Available Office Inventory</h2>
+        <div id="stockList">Loading stock metrics...</div>
+        <button id="gateBtn" class="btn" onclick="handleGateRoute()">Access Booking Gateway</button>
+    </div>
+
+    <!-- TAB 2: LOGIN SCREEN -->
+    <div id="loginSection" class="section">
+        <h2 style="margin-bottom: 15px; font-size: 18px;">Security Authentication</h2>
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="loginUser" placeholder="Enter your system username">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPass" placeholder="Enter security password">
+        </div>
+        <button class="btn" onclick="handleLogin()">Verify Identity</button>
+        <div style="display: flex; justify-content: space-between; margin-top: 15px; font-size: 13px; color: var(--primary-light); cursor: pointer;">
+            <span onclick="switchTab('catalogSection')">← Back to Catalog</span>
+            <span onclick="switchTab('signupSection')">Register New Profile →</span>
+        </div>
+    </div>
+
+    <!-- TAB 3: SIGN UP SCREEN -->
+    <div id="signupSection" class="section">
+        <h2 style="margin-bottom: 15px; font-size: 18px;">Profile Registration</h2>
+        <div class="form-group">
+            <label>Select System Username</label>
+            <input type="text" id="signUser" placeholder="e.g. suren_r">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="signPass" placeholder="Create account password">
+        </div>
+        <div class="form-group">
+            <label>Your Full Real Name</label>
+            <input type="text" id="signName" placeholder="Must match spreadsheet exactly">
+        </div>
+        <div class="form-group">
+            <label>WhatsApp Contact Number</label>
+            <input type="text" id="signPhone" placeholder="e.g. +9477XXXXXXX">
+        </div>
+        <button class="btn" onclick="handleSignup()">Deploy Account</button>
+        <div style="margin-top: 15px; font-size: 13px; text-align: center; color: var(--primary-light); cursor: pointer;" onclick="switchTab('loginSection')">
+            ← Existing profile? Return to Login
+        </div>
+    </div>
+
+    <!-- TAB 4: BOOKING RESERVATION SCREEN -->
+    <div id="bookingSection" class="section">
+        <h2 style="margin-bottom: 15px; font-size: 17px; color: var(--primary);">New Allocation Reservation</h2>
+        <div class="form-group">
+            <label>Select Rice Selection</label>
+            <select id="bookingItem"></select>
+        </div>
+        <div class="form-group">
+            <label>Quantity Required (Bags)</label>
+            <input type="number" id="bookingQty" value="1" min="1" max="15">
+        </div>
+        <button class="btn" onclick="handleOrderSubmit()">Confirm Order Request</button>
+    </div>
+
+    <!-- TAB 5: PERSONAL HISTORY SCREEN -->
+    <div id="historySection" class="section">
+        <div class="balance-summary">
+            <div>YOUR TOTAL OUTSTANDING BALANCE</div>
+            <h3 id="totalOwedDisplay">Rs. 0</h3>
+        </div>
+        
+        <h2 style="margin-bottom: 15px; font-size: 16px; color: var(--primary);">Active Bookings & Pending Payments</h2>
+        <div id="activeOrdersList">Syncing ledger cells...</div>
+        
+        <!-- NESTED COMPACT COMPLETED HISTORY FOLDER -->
+        <details id="completedFolder">
+            <summary>📜 View Settled History (<span id="completedCount">0</span>)</summary>
+            <div id="completedOrdersList" style="margin-top: 10px;"></div>
+        </details>
+    </div>
+
+    <!-- BOTTOM VISUAL FOOTER -->
+    <footer>
+        Powered by Palitha Ranwala
+    </footer>
+</div>
+
+<script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzKDPSZPBGhTdQdyMarGAlT8tjoJk4zPa0qHMVTJ6_Yv1bR_tFz1vXVnvpUwKK8QKRarg/exec";
+    const DADS_WHATSAPP = "94773660135"; 
+
+    let currentUser = JSON.parse(localStorage.getItem('riceHubUser')) || null;
+
+    window.onload = function() {
+        loadStockCatalog();
+        updateUIState();
+    };
+
+    function switchTab(sectionId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        
+        if(sectionId === 'catalogSection') document.getElementById('tabCatalog').classList.add('active');
+        if(sectionId === 'bookingSection') document.getElementById('tabBooking').classList.add('active');
+        if(sectionId === 'historySection') {
+            document.getElementById('tabHistory').classList.add('active');
+            loadPersonalHistory();
+        }
+    }
+
+    function updateUIState() {
+        const badge = document.getElementById('userBadge');
+        const nav = document.getElementById('mainNav');
+        if (currentUser) {
+            document.getElementById('badgeName').innerText = currentUser.fullname;
+            badge.style.display = 'flex';
+            nav.style.display = 'flex';
+            document.getElementById('gateBtn').style.display = 'none';
+        } else {
+            badge.style.display = 'none';
+            nav.style.display = 'none';
+            document.getElementById('gateBtn').style.display = 'block';
+        }
+    }
+
+    function handleGateRoute() {
+        if(!currentUser) switchTab('loginSection');
+        else switchTab('bookingSection');
+    }
+
+    function loadStockCatalog() {
+        const stockListDiv = document.getElementById('stockList');
+        const selectDropdown = document.getElementById('bookingItem');
+        
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'getStock' }) })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                stockListDiv.innerHTML = '';
+                selectDropdown.innerHTML = '';
+                data.stock.forEach(item => {
+                    stockListDiv.innerHTML += `
+                        <div class="product-card">
+                            <div>
+                                <h3 style="font-size:16px;">${item.type}</h3>
+                                <p style="color: ${item.status === 'available' ? '#2e7d32' : '#c62828'}; font-size:13px; font-weight:bold; margin-top:3px;">Status: ${item.status}</p>
+                            </div>
+                            <div class="price">Rs. ${item.price.toLocaleString()}</div>
+                        </div>
+                    `;
+                    if(item.status === 'available') {
+                        selectDropdown.innerHTML += `<option value="${item.type}">${item.type}</option>`;
+                    }
+                });
+            }
+        });
+    }
+
+    function handleLogin() {
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value.trim();
+        if(!user || !pass) return alert("Credentials required!");
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'login', username: user, password: pass }) })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                currentUser = { username: user, fullname: data.fullname, phone: data.phone };
+                localStorage.setItem('riceHubUser', JSON.stringify(currentUser));
+                updateUIState();
+                switchTab('bookingSection');
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+
+    function handleSignup() {
+        const user = document.getElementById('signUser').value.trim().toLowerCase();
+        const pass = document.getElementById('signPass').value.trim();
+        const name = document.getElementById('signName').value.trim();
+        const phone = document.getElementById('signPhone').value.trim();
+
+        if(!user || !pass || !name || !phone) return alert("Complete all profile inputs.");
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'signup', username: user, password: pass, fullname: name, phone: phone }) })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                alert("Profile online! Proceeding to log in.");
+                switchTab('loginSection');
+            } else {
+                alert(data.message);
+            }
+        });
+    }
+
+    function handleOrderSubmit() {
+        const item = document.getElementById('bookingItem').value;
+        const qty = parseInt(document.getElementById('bookingQty').value);
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'book', username: currentUser.username, fullname: currentUser.fullname, riceItem: item, qty: qty }) })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                const msg = `Hi Palitha Ranwala, I have just submitted a new allocation request via the web portal.\n\nOrder ID: ${data.orderId}\nItem: ${item}\nQuantity: ${qty} Bags\nRequested By: ${currentUser.fullname}\n\nPlease verify this order on your Admin Dashboard.`;
+                alert("Order logged! Opening WhatsApp to notify Palitha Ranwala.");
+                window.open(`https://wa.me/${DADS_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+                switchTab('historySection');
+            }
+        });
+    }
+
+    function loadPersonalHistory() {
+        const activeTarget = document.getElementById('activeOrdersList');
+        const completedTarget = document.getElementById('completedOrdersList');
+        
+        activeTarget.innerHTML = "Syncing live tracking cells...";
+        completedTarget.innerHTML = '';
+
+        fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'getOrders', fullname: currentUser.fullname }) })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                if(data.orders.length === 0) {
+                    activeTarget.innerHTML = "<p style='font-size:14px; color:#757575; text-align:center;'>No orders recorded yet.</p>";
+                    document.getElementById('totalOwedDisplay').innerText = "Rs. 0";
+                    document.getElementById('completedFolder').style.display = 'none';
+                    return;
+                }
+                
+                let activeHTML = '';
+                let completedHTML = '';
+                let grandTotalOwed = 0;
+                let completedCount = 0;
+                
+                data.orders.forEach(ord => {
+                    if (ord.status === "Paid & Closed") {
+                        // BUILD AN ULTRA-COMPACT SLIM LINE FOR FINALIZED ARTIFACTS
+                        completedCount++;
+                        completedHTML += `
+                            <div class="compact-history-line">
+                                <div>
+                                    <strong>${ord.item}</strong> (${ord.confQty} Bags)<br>
+                                    <span style="font-size: 11px; color: #94a3b8;">ID: ${ord.orderId} • Date: ${ord.date}</span>
+                                </div>
+                                <div style="text-align: right; font-weight: bold; color: var(--primary-light);">
+                                    Rs. ${ord.price.toLocaleString()}<br>
+                                    <span style="font-size: 10px; color: #64748b; font-weight: bold;">Settled ✓</span>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // KEEP THE DETAILED RICH CARD LAYOUT FOR ONGOING AND PENDING DISPATCHES
+                        let statusClass = "status-pending";
+                        let displayStatus = "Waiting for Confirmation";
+                        
+                        if (ord.status === "Awaiting Payment") {
+                            statusClass = "status-approved";
+                            displayStatus = "Confirmed - Ready for Payment";
+                            grandTotalOwed += ord.price;
+                        }
+
+                        let paymentBlock = '';
+                        if(ord.status === "Awaiting Payment") {
+                            paymentBlock = `
+                                <div class="price" style="margin-top:10px; font-size:14px;">Total Price Due: Rs. ${ord.price.toLocaleString()}</div>
+                                <div class="bank-box">
+                                    <strong>🏦 Settlement Bank Details:</strong><br>
+                                    Bank: Bank of Ceylon (BOC) Welisara<br>
+                                    Account Number: 77260551<br>
+                                    Name: Sudarshana RLDP
+                                </div>
+                                <button class="btn btn-wa" style="font-size:12px; padding:8px; margin-top:8px;" onclick="triggerPaymentWA('${ord.orderId}', '${ord.item}', ${ord.confQty}, ${ord.price})">
+                                    WhatsApp Payment Proof
+                                </button>
+                            `;
+                        }
+
+                        activeHTML += `
+                            <div class="history-card">
+                                <div style="display:flex; justify-content:space-between; font-size:11px; color:#757575; margin-bottom:5px;">
+                                    <span>Date: ${ord.date}</span>
+                                    <strong>ID: ${ord.orderId}</strong>
+                                </div>
+                                <h4 style="font-size:15px; color:var(--text);">${ord.item}</h4>
+                                <p style="font-size:13px; margin-top:2px; color:#546e7a;">Requested: ${ord.reqQty} Bags | Confirmed: <strong>${ord.confQty}</strong></p>
+                                <span class="status-badge ${statusClass}">${displayStatus}</span>
+                                ${paymentBlock}
+                            </div>
+                        `;
+                    }
+                });
+                
+                // Assign layout inner blocks
+                activeTarget.innerHTML = activeHTML ? activeHTML : "<p style='font-size:14px; color:#757575; text-align:center; padding:15px;'>No active bookings at the moment.</p>";
+                completedTarget.innerHTML = completedHTML ? completedHTML : "<p style='font-size:13px; color:#94a3b8; text-align:center; padding:10px;'>No past transactions recorded.</p>";
+                
+                // Update numerical indicator badges
+                document.getElementById('totalOwedDisplay').innerText = "Rs. " + grandTotalOwed.toLocaleString();
+                document.getElementById('completedCount').innerText = completedCount;
+                document.getElementById('completedFolder').style.display = completedCount > 0 ? 'block' : 'none';
+            }
+        });
+    }
+
+    function triggerPaymentWA(id, item, qty, total) {
+        const text = `Hi Palitha Ranwala, I have processed the bank transfer settlement of Rs. ${total.toLocaleString()} for my confirmed rice allocation.\n\nOrder ID: ${id}\nAllocation: ${item} (${qty} Bags)\nAccount Deposited: BOC Welisara (77260551)\nSender Profile: ${currentUser.fullname}\n\nPlease mark this order as complete on your spreadsheet!`;
+        window.open(`https://wa.me/${DADS_WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function logout() {
+        localStorage.removeItem('riceHubUser');
+        currentUser = null;
+        updateUIState();
+        switchTab('catalogSection');
+    }
+</script>
+</body>
+</html>
